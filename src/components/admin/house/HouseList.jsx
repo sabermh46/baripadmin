@@ -9,6 +9,8 @@ import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 import Table from '../../common/Table';
 import { bariBg } from '../../../assets';
+import HouseEstate from './HouseEstate';
+import HouseEditModal from './HouseEditModal';
 
 const HouseList = () => {
   const navigate = useNavigate();
@@ -29,6 +31,7 @@ const HouseList = () => {
   
   // Default view based on role
   const [viewMode, setViewMode] = useState(isWebOwner ? 'table' : 'grid');
+  const [editingId, setEditingId] = useState(null);
   const [filters, setFilters] = useState({
     page: 1,
     limit: 10,
@@ -62,6 +65,23 @@ const HouseList = () => {
       }
     }
   };
+
+  // A house owner sees their estate: every house drawn as its building (HouseEstate).
+  if (isHouseOwner) {
+    return (
+      <HouseEstate
+        houses={houses}
+        totals={data?.stats}
+        loading={!data && isFetching}
+        isFetching={isFetching}
+        onRefresh={refetch}
+        canCreate={canCreateHouse}
+        pagination={pagination}
+        page={filters.page}
+        onPage={(page) => setFilters((prev) => ({ ...prev, page }))}
+      />
+    );
+  }
 
   // --- Column Configuration ---
   const columns = [
@@ -132,7 +152,7 @@ const HouseList = () => {
           <button onClick={() => navigate(`/houses/${row?.id}`)} className="p-2 cursor-pointer text-subdued hover:text-primary hover:bg-primary/30 bg-primary/15 rounded-lg transition-colors">
             <Eye className="w-4 h-4" />
           </button>
-          <button onClick={() => navigate(`/houses/${row?.id}/edit`)} className="p-2 cursor-pointer text-subdued hover:text-secondary hover:bg-secondary/30 bg-secondary/15 rounded-lg transition-colors">
+          <button onClick={() => setEditingId(row?.id)} className="p-2 cursor-pointer text-subdued hover:text-secondary hover:bg-secondary/30 bg-secondary/15 rounded-lg transition-colors">
             <Edit className="w-4 h-4" />
           </button>
           {canDeleteHouse && (
@@ -259,6 +279,8 @@ const HouseList = () => {
           <p className="text-subdued text-sm">{t('try_different_search')}</p>
         </div>
       )}
+
+      <HouseEditModal houseId={editingId} onClose={() => setEditingId(null)} />
     </div>
   );
 };

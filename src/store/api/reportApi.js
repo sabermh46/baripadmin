@@ -75,10 +75,44 @@ export const reportApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Report'],
     }),
+
+    // ── Rent ledger (every flat × every month), built in the background ──────────────
+    // POST answers at once with a run: `ready` when an identical ledger from unchanged data
+    // already exists, otherwise `queued`. The page then polls getReportRun until it is
+    // ready and fetches the file with getReportRunData. See ReportRunController.
+    createLedgerRun: builder.mutation({
+      query: ({ houseId, ownerId, startMonth, endMonth }) => ({
+        url: '/reports/ledger',
+        method: 'POST',
+        data: clean({ houseId, ownerId, startMonth, endMonth }),
+      }),
+      invalidatesTags: ['ReportRun'],
+    }),
+
+    getReportRun: builder.query({
+      query: (id) => ({ url: `/reports/runs/${id}`, method: 'GET' }),
+      transformResponse: (res) => res?.data ?? res,
+    }),
+
+    // A run's file never changes, so it is kept for the session once fetched.
+    getReportRunData: builder.query({
+      query: (id) => ({ url: `/reports/runs/${id}/data`, method: 'GET' }),
+      keepUnusedDataFor: 600,
+    }),
+
+    listReportRuns: builder.query({
+      query: () => ({ url: '/reports/runs', method: 'GET' }),
+      transformResponse: (res) => res?.data ?? [],
+      providesTags: ['ReportRun'],
+    }),
   }),
 });
 
 export const {
+  useCreateLedgerRunMutation,
+  useGetReportRunQuery,
+  useGetReportRunDataQuery,
+  useListReportRunsQuery,
   useGetProfitReportQuery,
   useGetExpensesQuery,
   useRecordExpenseMutation,

@@ -186,7 +186,9 @@ const warnOnMissingPathParam = (args) => {
  * downloads (PDFs, exports), which set a responseType. The auth and push paths are
  * excluded outright; nothing under them is page data.
  */
-const OFFLINE_DENYLIST = /\/auth\/(login|logout|refresh|google|register)|\/push\//;
+// Report runs too: a saved "still generating" status would poll forever offline, and a
+// finished ledger can be megabytes - the browser keeps it in its HTTP cache anyway.
+const OFFLINE_DENYLIST = /\/auth\/(login|logout|refresh|google|register)|\/push\/|\/reports\/runs/;
 
 const isOfflineCacheable = (args, api) => {
   if (api?.type !== 'query') return false;
@@ -346,7 +348,7 @@ export const baseApi = createApi({
     'AppFeePayments', 'AppFeeBreakdown',
     'ManagedOwners', 'ManagedUsers',
     'Notification', 'UserApproval', 'NotificationSettings', 'SmsProvider',
-    'Analytics', 'HouseOwnerAnalytics', 'Report', 'EmailStats', 'WorkerStats',
+    'Analytics', 'HouseOwnerAnalytics', 'Report', 'ReportRun', 'EmailStats', 'WorkerStats',
     'EmailTemplate', 'SmsAllowance', 'SmsSettings', 'SmsLog',
     'DeveloperPanel', 'PushEvent', 'SupportChannel', 'Pit',
   ],

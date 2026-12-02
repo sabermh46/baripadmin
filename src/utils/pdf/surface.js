@@ -1,4 +1,4 @@
-import { COLORS, PAGE, RADIUS } from './theme';
+import { COLORS, PAGE, PAGE_LANDSCAPE, RADIUS } from './theme';
 import { embedBengaliFonts, needsComplexScript, splitScriptRuns, toLatin1Safe } from './fonts';
 
 /**
@@ -107,8 +107,10 @@ function glyphAdvance(glyph, position, unitsPerEm) {
  *                                     document actually contains some. Pass the whole data
  *                                     payload; it is walked recursively.
  * @param {boolean} [options.bengali]  Force the Bengali faces on or off, bypassing the scan.
+ * @param {boolean} [options.landscape] A4 sideways (PAGE_LANDSCAPE) instead of portrait.
  */
-export async function createSurface({ content, bengali } = {}) {
+export async function createSurface({ content, bengali, landscape = false } = {}) {
+  const geometry = landscape ? PAGE_LANDSCAPE : PAGE;
   const {
     PDFDocument, StandardFonts, rgb, PDFHexString,
     pushGraphicsState, popGraphicsState, beginText, endText,
@@ -142,12 +144,12 @@ export async function createSurface({ content, bengali } = {}) {
     }
   }
 
-  const pages = [pdfDoc.addPage([mmToPt(PAGE.width), mmToPt(PAGE.height)])];
+  const pages = [pdfDoc.addPage([mmToPt(geometry.width), mmToPt(geometry.height)])];
   let current = 0;
 
   const page = () => pages[current];
   /** Flip a top-down mm y into pdf-lib's bottom-up points. */
-  const flip = (y) => mmToPt(PAGE.height - y);
+  const flip = (y) => mmToPt(geometry.height - y);
 
   /**
    * Which face draws this RUN.
@@ -262,6 +264,9 @@ export async function createSurface({ content, bengali } = {}) {
   const surface = {
     /** The raw pdf-lib document, for anything this surface deliberately does not wrap. */
     pdfDoc,
+
+    /** Page size, margins and limits in mm (PAGE or PAGE_LANDSCAPE). Blocks read it. */
+    geometry,
 
     get pageCount() {
       return pages.length;
@@ -461,7 +466,7 @@ export async function createSurface({ content, bengali } = {}) {
     },
 
     addPage() {
-      pages.push(pdfDoc.addPage([mmToPt(PAGE.width), mmToPt(PAGE.height)]));
+      pages.push(pdfDoc.addPage([mmToPt(geometry.width), mmToPt(geometry.height)]));
       current = pages.length - 1;
       return current;
     },

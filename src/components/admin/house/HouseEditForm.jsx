@@ -11,9 +11,15 @@ import AmenitiesInput from '../../common/AmenitiesInput';
 import { toast } from 'react-toastify';
 import { useTranslation } from 'react-i18next';
 
-const HouseEditForm = () => {
-  const { id } = useParams();
+// Two ways in: the /houses/:id/edit page (old links), and HouseEditModal, which passes
+// `houseId` and `onDone`. In the modal there is no page header, and saving or cancelling
+// closes it instead of navigating.
+const HouseEditForm = ({ houseId, onDone } = {}) => {
+  const params = useParams();
+  const id = houseId ?? params.id;
+  const inModal = typeof onDone === 'function';
   const navigate = useNavigate();
+  const leave = () => (inModal ? onDone() : navigate(`/houses/${id}`));
   const { user, isWebOwner, isHouseOwner, isCaretaker } = useAuth();
   const { t } = useTranslation();
 
@@ -163,6 +169,10 @@ const HouseEditForm = () => {
       await updateHouse({ id, ...formData }).unwrap();
       {
         toast.success(t('property_updated_successfully'));
+        if (inModal) {
+          onDone();
+          return;
+        }
         setSuccess(true);
         setTimeout(() => {
           navigate(`/houses/${id}`);
@@ -193,8 +203,8 @@ const HouseEditForm = () => {
 
   return (
     <div className="max-w-2xl mx-auto">
-      {/* Header */}
-      <div className="mb-6">
+      {/* Header (the modal has its own title) */}
+      {!inModal && <div className="mb-6">
         <button
           onClick={() => navigate(`/houses/${id}`)}
           className="inline-flex items-center gap-2 text-text hover:text-primary transition-colors mb-4"
@@ -212,8 +222,8 @@ const HouseEditForm = () => {
             <p className="text-subdued">{t('update_property_information')}</p>
           </div>
         </div>
-      </div>
-      <form onSubmit={handleSubmit} className="bg-surface border border-surface rounded-md p-6 space-y-6">
+      </div>}
+      <form onSubmit={handleSubmit} className={inModal ? 'space-y-6' : 'bg-surface border border-surface rounded-md p-6 space-y-6'}>
         {error && (
           <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-md flex items-center gap-3">
             <AlertCircle className="w-5 h-5 flex-shrink-0" />
@@ -411,7 +421,7 @@ const HouseEditForm = () => {
         <div className="flex items-center justify-end gap-3 pt-6 border-t border-black/20 text-xs md:text-base">
           <button
             type="button"
-            onClick={() => navigate(`/houses/${id}`)}
+            onClick={leave}
             disabled={isUpdating}
             className="px-6 py-3 text-text hover:bg-surface rounded-md transition-colors font-medium disabled:opacity-50"
           >

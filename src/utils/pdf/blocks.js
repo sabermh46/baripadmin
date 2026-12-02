@@ -1,4 +1,4 @@
-import { COLORS, LINE_STEP, PAGE, RADIUS, TYPE } from './theme';
+import { COLORS, LINE_STEP, RADIUS, TYPE, geometryOf } from './theme';
 import { drawBrandMark } from './brandMark';
 
 /**
@@ -29,6 +29,7 @@ export function documentHeader(surface, {
   meta = null,
   y = 9,
 } = {}) {
+  const PAGE = geometryOf(surface);
   const left = PAGE.marginX;
   const right = PAGE.width - PAGE.marginX;
 
@@ -173,6 +174,7 @@ export function dataTable(surface, {
   padding = 5,
   rowStyle,
 }) {
+  const PAGE = geometryOf(surface);
   const columnCount = head?.length ?? foot?.length ?? cellsOf(rows[0])?.length ?? 1;
   const layout = resolveColumns(columns, columnCount, width);
   const headerHeight = variant === 'filled' ? rowHeight : 6;
@@ -356,6 +358,7 @@ export function highlightCard(surface, {
  * through the footer rule and off the bottom of the page.
  */
 export function noteBlock(surface, { x, y, width, heading, text, size = TYPE.body }) {
+  const PAGE = geometryOf(surface);
   const padding = 4;
   const textWidth = width - padding * 2;
   const step = surface.lineHeight(size) * 1.3;
@@ -438,7 +441,9 @@ export function footnote(surface, text, x, y, { width, size = TYPE.micro + 0.5 }
  * Run last: it needs the final page count, which is only known once the body has finished
  * laying itself out.
  */
-export function pageFooter(surface, { parts = [], caption = null, margin = PAGE.marginX, rule = true } = {}) {
+export function pageFooter(surface, { parts = [], caption = null, margin, rule = true } = {}) {
+  const PAGE = geometryOf(surface);
+  margin ??= PAGE.marginX;
   const left = margin;
   const right = PAGE.width - margin;
 

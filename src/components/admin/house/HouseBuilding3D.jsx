@@ -195,6 +195,41 @@ const Window = ({ flat, label, left, top, selected, onSelect, ariaLabel, t }) =>
   );
 };
 
+/**
+ * The house's name on a signboard standing on the roof, at its front edge, the way buildings
+ * here carry their name. A board on two posts; its face sits a hair in front of its box so
+ * the text never fights the box face for depth.
+ */
+const SIGN_H = 30;
+const SIGN_POST = 14;
+const Signboard = ({ name, roofW, y, z }) => {
+  const w = Math.round(clamp(name.length * 10 + 36, 96, roofW - 28));
+  const board = { front: 'linear-gradient(180deg, #0f6870 0%, #0a4b52 100%)', back: '#55606b', left: '#0a4249', right: '#0a4249', top: '#d97735' };
+  const post = { front: '#4b5563', back: '#4b5563', left: '#3f4753', right: '#3f4753', top: '#6b7280' };
+  return (
+    <>
+      <Box w={4} h={SIGN_POST} d={4} x={-w / 2 + 14} y={y} z={z} colors={post} />
+      <Box w={4} h={SIGN_POST} d={4} x={w / 2 - 14} y={y} z={z} colors={post} />
+      <Box
+        w={w} h={SIGN_H} d={4} y={y - SIGN_POST} z={z}
+        colors={board}
+        front={
+          <div
+            style={{
+              position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              padding: '0 8px', borderTop: '3px solid #f9873c', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12)',
+              color: '#fff', fontSize: 14, fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap', overflow: 'hidden',
+              textOverflow: 'ellipsis', textShadow: '0 1px 2px rgba(0,0,0,0.35)', transform: 'translateZ(0.5px)',
+            }}
+          >
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+          </div>
+        }
+      />
+    </>
+  );
+};
+
 /** Street level when no flat is numbered there: piers, parking bays and the gate. */
 const StreetLevel = ({ top, width, houseName, palette }) => (
   <div style={{ position: 'absolute', left: 0, top, width, height: PLINTH, background: palette.plinth }}>
@@ -373,8 +408,10 @@ const FlatPanel = ({ entry, t, onOpen }) => {
   );
 };
 
-// `embedded`: drawn inside another card (the house header), so no card of its own.
-const HouseBuilding3D = ({ house, canCustomize = false, embedded = false }) => {
+// `embedded`: drawn inside another card, so no card of its own.
+// `heading`: replaces the default title and subtitle (the houses page puts the house there).
+// `maxStageHeight`: the tallest the stage may grow (smaller when several buildings share a page).
+const HouseBuilding3D = ({ house, canCustomize = false, embedded = false, heading = null, maxStageHeight = MAX_STAGE_H }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const flats = useMemo(() => house?.flats ?? [], [house]);
@@ -434,8 +471,8 @@ const HouseBuilding3D = ({ house, canCustomize = false, embedded = false }) => {
   const sinT = Math.sin((-TILT * Math.PI) / 180);
   const above = (H + ROOF_EXTRA) * Math.cos((TILT * Math.PI) / 180) + (D / 2) * sinT;
   const below = (G / 2) * sinT + 12;
-  const s = stageW ? Math.min(1.1, (stageW - 24) / (W * 0.92 + D * 0.5), (MAX_STAGE_H - 56) / (above + below)) : 1;
-  const stageH = Math.round(clamp((above + below) * s + 56, 240, MAX_STAGE_H));
+  const s = stageW ? Math.min(1.1, (stageW - 24) / (W * 0.92 + D * 0.5), (maxStageHeight - 56) / (above + below)) : 1;
+  const stageH = Math.round(clamp((above + below) * s + 56, 240, maxStageHeight));
   const oy = Math.round(stageH / 2 + ((above - below) * s) / 2);
 
   useLayoutEffect(() => {
@@ -575,7 +612,8 @@ const HouseBuilding3D = ({ house, canCustomize = false, embedded = false }) => {
           </React.Fragment>
         );
       })}
-      {!layout.hasGround && <StreetLevel top={PARAPET + rowsH} width={W} houseName={house?.name} palette={palette} />}
+      {/* The name is on the roof's signboard now; the gate carries none. */}
+      {!layout.hasGround && <StreetLevel top={PARAPET + rowsH} width={W} houseName={null} palette={palette} />}
     </>
   );
 
@@ -599,10 +637,12 @@ const HouseBuilding3D = ({ house, canCustomize = false, embedded = false }) => {
   return (
     <section className={embedded ? '' : 'rounded-2xl border border-gray-200 bg-white p-3 sm:p-5'}>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="text-lg font-semibold text-gray-900">{t('b3d_title')}</h2>
-          <p className="mt-0.5 text-xs text-gray-500">{t('b3d_subtitle')}</p>
-        </div>
+        {heading ?? (
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900">{t('b3d_title')}</h2>
+            <p className="mt-0.5 text-xs text-gray-500">{t('b3d_subtitle')}</p>
+          </div>
+        )}
         <Legend counts={counts} t={t} />
       </div>
 
@@ -670,6 +710,7 @@ const HouseBuilding3D = ({ house, canCustomize = false, embedded = false }) => {
                     w={38} h={18} d={30} x={roomX + 4} y={-H - roomH} z={roomZ}
                     colors={{ front: '#9ca3af', right: '#8b929c', left: '#959ca6', back: '#868d97', top: '#b3b9c1' }}
                   />
+                  {house?.name && <Signboard name={house.name} roofW={W} y={-H} z={D / 2 - 10} />}
                 </div>
               </div>
             )}

@@ -16,7 +16,7 @@
 export { createSurface, mmToPt, ptToMm } from './surface';
 export { hasComplexScript, needsComplexScript } from './fonts';
 export { drawBrandMark } from './brandMark';
-export { COLORS, PAGE, RADIUS, TYPE, LINE_STEP } from './theme';
+export { COLORS, PAGE, PAGE_LANDSCAPE, RADIUS, TYPE, LINE_STEP, geometryOf } from './theme';
 export {
   documentHeader,
   detailPanel,

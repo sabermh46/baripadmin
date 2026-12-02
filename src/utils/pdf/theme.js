@@ -51,6 +51,23 @@ export const PAGE = {
   contentBottom: 278,
 };
 
+/**
+ * A4 turned sideways, for documents that are wide rather than long (the rent ledger: one
+ * column per month). Same margins; the footer and content limit move up with the shorter page.
+ */
+export const PAGE_LANDSCAPE = {
+  ...PAGE,
+  width: 297,
+  height: 210,
+  marginTop: 16,
+  footerRuleY: 197,
+  footerTextY: 201,
+  contentBottom: 191,
+};
+
+/** The page geometry a surface was created with (portrait unless it says otherwise). */
+export const geometryOf = (surface) => surface?.geometry ?? PAGE;
+
 export const TYPE = {
   title: 16,
   documentType: 13,
